@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07111d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DOTBHAI">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>DOTBHAI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07111d;--panel:#0e1b2a;--cyan:#52e4f5;--muted:#91a4b8;--line:#203247}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10263a 0,#07111d 55%);color:#f4f8fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    .app{max-width:760px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+    header{display:flex;align-items:center;gap:12px;padding:18px 4px 14px;border-bottom:1px solid var(--line)}
+    .logo{width:48px;height:48px;border-radius:16px;background:#123044;display:grid;place-items:center;color:var(--cyan);font-size:25px;box-shadow:0 0 25px #52e4f522}
+    h1{font-size:19px;letter-spacing:1.5px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:12px}.status{margin-inline-start:auto;font-size:12px;color:#8de5b1;display:flex;align-items:center;gap:6px}.dot{width:7px;height:7px;background:#59d98b;border-radius:50%}
+    .toolbar{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}select,button,textarea{font:inherit}select{background:#132437;color:#eaf8ff;border:1px solid #29435a;border-radius:12px;padding:8px 10px}.toolbar .hint{margin-inline-start:auto;font-size:11px}
+    #chat{flex:1;overflow:auto;padding:18px 2px 12px;display:flex;flex-direction:column;gap:13px}.msg{max-width:88%;padding:13px 15px;border-radius:18px;white-space:pre-wrap;line-height:1.6;font-size:15px;overflow-wrap:anywhere}.assistant{align-self:flex-start;background:#122438;border:1px solid #213c54;border-bottom-right-radius:5px}.user{align-self:flex-end;background:var(--cyan);color:#04131b;border-bottom-left-radius:5px}.time{font-size:10px;color:#92a8bb;margin-top:5px}
+    .empty{color:var(--muted);text-align:center;font-size:12px;margin:12px 0}
+    .composer{display:flex;gap:9px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:linear-gradient(transparent,#07111d 18%)}textarea{resize:none;min-height:46px;max-height:120px;flex:1;background:#102033;border:1px solid #29435a;border-radius:16px;padding:12px;color:white;outline:none}textarea:focus{border-color:var(--cyan)}#send{width:48px;border:0;border-radius:16px;background:var(--cyan);color:#03121a;font-weight:800;font-size:20px}#send:disabled{opacity:.45}
+    .note{font-size:11px;line-height:1.6;color:#8498aa;text-align:center;padding:0 8px 10px}.actions{display:flex;gap:8px;padding:0 0 10px}.small{flex:1;background:#102033;color:#c9d8e5;border:1px solid var(--line);border-radius:12px;padding:9px;font-size:12px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header><div class="logo">⌘</div><div><h1>DOTBHAI</h1><p>مساحتك الذكية الخاصة</p></div><div class="status"><span class="dot"></span><span id="connection">جاهز</span></div></header>
+  <div class="toolbar"><span>وضع التشغيل</span><select id="mode"><option value="hybrid">تلقائي</option><option value="offline">محلي</option><option value="online">عبر الإنترنت</option></select><span class="hint">نسخة أولية</span></div>
+  <main id="chat" aria-live="polite"></main>
+  <div class="actions"><button class="small" id="clear">مسح المحادثة</button><button class="small" id="export">تصدير المحادثة</button></div>
+  <div class="composer"><textarea id="input" rows="1" placeholder="اكتب رسالتك هنا..."></textarea><button id="send" aria-label="إرسال">↑</button></div>
+  <div class="note">المحادثات تُحفظ على هذا الجهاز. الرد المحلي تجريبي؛ الاتصال بخدمة محادثة عبر الإنترنت يحتاج إلى خادم خاص.</div>
+</div>
+<script>
+const chat=document.querySelector('#chat'), input=document.querySelector('#input'), send=document.querySelector('#send'), mode=document.querySelector('#mode');
+let messages=[];
+try{messages=JSON.parse(localStorage.getItem('dotbhai-messages')||'[]')}catch{}
+function save(){localStorage.setItem('dotbhai-messages',JSON.stringify(messages))}
+function render(){chat.innerHTML='';if(!messages.length){addMessageToDOM({role:'assistant',text:'أهلاً بك. أنا DOTBHAI.\nهذه نسختك الأولية. أرسل رسالة للبدء.'});return}messages.forEach(addMessageToDOM);chat.scrollTop=chat.scrollHeight}
+function addMessageToDOM(m){const el=document.createElement('div');el.className='msg '+(m.role==='user'?'user':'assistant');el.textContent=m.text;chat.appendChild(el)}
+function localReply(text){const t=text.trim().toLowerCase();if(/^(مرحبا|مرحباً|السلام عليكم|هلا)/.test(t))return 'أهلاً بك! كيف أستطيع مساعدتك؟';if(t.includes('اسمك'))return 'اسمي DOTBHAI.';if(t.includes('من أنت')||t.includes('من انت'))return 'أنا DOTBHAI، نسختك الأولية على الآيفون.';if(t.includes('الوقت')||t.includes('التاريخ'))return 'تاريخ ووقت جهازك الآن: '+new Date().toLocaleString('ar');return 'استلمت رسالتك وحفظتها على جهازك.\n\nهذه النسخة تعمل محلياً بردود تجريبية. لردود ذكية مفتوحة نحتاج ربطها بخادم عبر الإنترنت.'}
+async function submit(){const text=input.value.trim();if(!text)return;messages.push({role:'user',text,at:Date.now()});input.value='';save();render();send.disabled=true;const selected=mode.value;let answer;if(selected==='online')answer='الاتصال عبر الإنترنت غير مُفعّل بعد. يلزم ربط خادم DOTBHAI آمن أولاً.';else answer=localReply(text);await new Promise(r=>setTimeout(r,250));messages.push({role:'assistant',text:answer,at:Date.now()});save();render();send.disabled=false}
+send.addEventListener('click',submit);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submit()}});
+document.querySelector('#clear').addEventListener('click',()=>{if(confirm('هل تريد مسح جميع المحادثات المحفوظة؟')){messages=[];save();render()}});
+document.querySelector('#export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(messages,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dotbhai-chat.json';a.click();URL.revokeObjectURL(url)});
+function status(){document.querySelector('#connection').textContent=navigator.onLine?'متصل':'دون اتصال'}window.addEventListener('online',status);window.addEventListener('offline',status);status();render();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
